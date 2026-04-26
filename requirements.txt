@@ -1,0 +1,7 @@
+Flask
+requests
+python-dotenv
+pdfminer.six
+playwright
+playwright-stealth
+beautifulsoup4

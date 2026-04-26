@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OfferMate AI | 公司介绍</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/shared.css">
+    <style>
+        /* 卡片网格 */
+        .insight-grid {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 28px;
+        }
+
+        /* 分区标题占满一行 */
+        .section-header {
+            grid-column: 1 / -1;
+            margin: 32px 0 4px;
+            padding-left: 14px;
+            border-left: 4px solid #8400ff;
+        }
+        .section-header h2 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+        .section-header p  { font-size: .88rem; color: #94a3b8; margin-top: 4px; }
+        .section-header.gold { border-left-color: #ffd60a; }
+        .section-header.gold h2 { color: #ffd60a; }
+
+        /* 浮动外壳 */
+        .float-box {
+            animation: floating 6s ease-in-out infinite;
+            height: 100%;
+        }
+        .float-box:nth-child(2n) { animation-delay:-1s; animation-duration:7s; }
+        .float-box:nth-child(3n) { animation-delay:-2.5s; animation-duration:5.5s; }
+        @keyframes floating {
+            0%,100% { transform:translateY(0); }
+            50%      { transform:translateY(-14px); }
+        }
+
+        /* 卡片本体 */
+        .insight-card {
+            background: rgba(15,23,42,.72);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 24px;
+            padding: 28px;
+            backdrop-filter: blur(24px);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: border-color .35s, box-shadow .35s;
+            position: relative;
+            overflow: hidden;
+        }
+        .insight-card:hover {
+            border-color: rgba(255,255,255,.28);
+            box-shadow: 0 0 36px rgba(0,0,0,.7);
+        }
+        .insight-card.border-green  { border-top: 3px solid #32d74b; }
+        .insight-card.border-blue   { border-top: 3px solid #007aff; }
+        .insight-card.border-gold   { border-top: 3px solid #ffd60a; }
+        .insight-card.border-purple { border-top: 3px solid #8400ff; }
+
+        /* 标签 */
+        .ci-tag {
+            display: inline-block;
+            font-size: .68rem; font-weight: 700;
+            padding: 4px 11px; border-radius: 999px;
+            text-transform: uppercase; letter-spacing: .8px;
+            margin-bottom: 16px;
+        }
+        .ci-tag.blue   { background:rgba(0,122,255,.15); color:#0a84ff; border:1px solid rgba(0,122,255,.3); }
+        .ci-tag.gold   { background:rgba(255,214,10,.15); color:#ffd60a; border:1px solid rgba(255,214,10,.3); }
+        .ci-tag.green  { background:rgba(50,215,75,.15);  color:#32d74b; border:1px solid rgba(50,215,75,.3); }
+        .ci-tag.purple { background:rgba(132,0,255,.15);  color:#a855f7; border:1px solid rgba(132,0,255,.3); }
+
+        .ci-title   { font-size:1.25rem; font-weight:600; margin-bottom:10px; color:#fff; }
+        .ci-summary { font-size:.9rem; color:#94a3b8; line-height:1.65; margin-bottom:20px; }
+
+        .ci-detail {
+            margin-top: auto;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,.06);
+        }
+        .ci-item {
+            font-size:.83rem; margin-bottom:9px;
+            display:flex; align-items:flex-start; gap:8px; color:#cbd5e1;
+        }
+        .ci-item .pro    { color:#30d158; font-weight:700; flex-shrink:0; }
+        .ci-item .con    { color:#ff453a; font-weight:700; flex-shrink:0; }
+        .ci-item .point  { color:#ffd60a; font-weight:700; flex-shrink:0; }
+    </style>
+</head>
+<body>
+
+<!-- Fluid cursor -->
+<div style="position:fixed;top:0;left:0;z-index:50;pointer-events:none;width:100%;height:100%;">
+    <canvas id="fluid" style="width:100vw;height:100vh;display:block;"></canvas>
+</div>
+<div id="shader-canvas"></div>
+<div class="particles-container"><canvas id="particles-canvas"></canvas></div>
+<div class="spotlight" id="spotlight"></div>
+
+<!-- GooeyNav 右上角 -->
+<div class="gooey-nav-wrap">
+    <div class="gooey-nav" id="gooey-nav">
+        <div class="gooey-nav-indicator" id="gooey-indicator"></div>
+        <div class="gooey-particles" id="gooey-particles"></div>
+        <a class="gooey-nav-item" href="/">简历优化</a>
+        <a class="gooey-nav-item" href="/chat">智能聊天</a>
+        <a class="gooey-nav-item" href="/community">避雷社区</a>
+        <a class="gooey-nav-item active" href="/company">公司介绍</a>
+        <a class="gooey-nav-item" href="/detect">僵尸岗探测</a>
+    </div>
+</div>
+
+<!-- Logo -->
+<nav class="relative z-50 border-b border-white/5 bg-slate-950/20 backdrop-blur-md">
+    <div class="container mx-auto px-6 py-5">
+        <div class="flex items-center space-x-2">
+            <div class="w-9 h-9 bg-purple-600 rounded-lg flex items-center justify-center shadow-lg">
+                <i class="ri-fire-line text-xl text-white"></i>
+            </div>
+            <span class="text-lg font-bold tracking-tight text-white">OfferMate <span class="text-purple-500">AI</span></span>
+        </div>
+    </div>
+</nav>
+
+<main style="position:relative;z-index:10;" class="px-6 pt-16 pb-16">
+    <div class="max-w-3xl mx-auto text-center mb-14">
+        <h1 class="text-5xl md:text-6xl font-black mb-6 text-gradient italic">CAREER <span class="text-purple-500">INSIGHT</span></h1>
+        <p class="text-slate-400 text-lg leading-relaxed">打破信息差，看穿公司融资阶段背后的真实生态。</p>
+    </div>
+
+    <div class="insight-grid">
+
+        <!-- ── 第一部分 ── -->
+        <div class="section-header">
+            <h2>公司融资全阶段拆解</h2>
+            <p>保留全部深度利弊分析细节</p>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-purple">
+                <span class="ci-tag blue">早期 / 风险</span>
+                <h3 class="ci-title">天使轮 (Angel)</h3>
+                <p class="ci-summary">公司通常只有几个创始人 + 一个改变世界的想法。融资主要解决办公室租赁和核心团队的第一份工资。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>你将是前 10 号员工，拥有极高的话语权和巨大的潜在期权回报。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>生存周期通常按月计。一旦下轮融资失败，公司会瞬间解散。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-blue">
+                <span class="ci-tag blue">高速增长</span>
+                <h3 class="ci-title">A / B / C / D 轮</h3>
+                <p class="ci-summary">A 轮验证产品，B 轮抢占市场，C 轮扩充规模，D 轮冲刺 IPO。这是互联网公司的"黄金期"。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>现金流充沛，晋升空间巨大，履历有极高的市场认可度。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>加班严重（996 常态），且末位淘汰制度非常残酷。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-green">
+                <span class="ci-tag green">不融资 / 稳健型</span>
+                <h3 class="ci-title">小而美 (Invisible Champion)</h3>
+                <p class="ci-summary">拥有垄断级产品或极高的行业壁垒。不融资是因为根本不缺钱，更不想让资本干涉经营方向。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>极度稳定，不裁员，甚至有媲美外企的福利和生活平衡。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>技术和业务过于单一，待久了容易与主流大厂市场脱节。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-blue">
+                <span class="ci-tag blue">不融资 / 背景型</span>
+                <h3 class="ci-title">大集团子公司</h3>
+                <p class="ci-summary">背靠巨头（如腾讯、华为）。资金由母公司划拨，无需面对二级市场压力，但需完成集团战略。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>"含着金汤匙"，有大厂的流程管理 + 创业公司的活力。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>稳定性取决于母公司的战略调整。一旦被边缘化，可能整体撤编。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card">
+                <span class="ci-tag purple">自驱动型</span>
+                <h3 class="ci-title">未融资 (Bootstrapped)</h3>
+                <p class="ci-summary">靠初始资金和早期客户收入活到现在。没有对赌协议，节奏由创始人性格决定。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>管理扁平，没有人际政治，务实精神极强，每一个项目都必须挣钱。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>薪资涨幅相对缓慢，缺乏爆发式的期权增值机会。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card">
+                <span class="ci-tag blue">成熟体系</span>
+                <h3 class="ci-title">已上市 (Publicly Listed)</h3>
+                <p class="ci-summary">通过公开市场募资。一切行为必须合规，财务完全透明。适合作为长期的职业跳板。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="pro">✔</span><span><b>优势：</b>五险一金基数高，制度完善，股权变现容易。</span></div>
+                    <div class="ci-item"><span class="con">✘</span><span><b>风险：</b>螺丝钉文化严重，决策链路极长，很难在短期内获得核心权限。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 第二部分 ── -->
+        <div class="section-header gold">
+            <h2>求职百科科普 (FAQ)</h2>
+            <p>打破信息差，看穿潜台词</p>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-gold">
+                <span class="ci-tag gold">深度解读</span>
+                <h3 class="ci-title">没融资 = 没人要吗？</h3>
+                <p class="ci-summary">很多候选人看到"未融资"就觉得公司不靠谱。这其实是认知的偏差。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="point">✦</span><span><b>核心：</b>资本是逐利的。如果业务能自给自足，老板根本不愿稀释股份。这类公司的抗风险能力远高于靠风投续命的公司。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-gold">
+                <span class="ci-tag gold">期权陷阱</span>
+                <h3 class="ci-title">期权怎么看？</h3>
+                <p class="ci-summary">面试时 HR 提到的"原始股/期权"，在没上市前本质上是一张"有行权价的废纸"。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="point">✦</span><span><b>科普：</b>入职前必问：① 总股本多少？② 占比是多少？③ 行权价是多少？④ 归属周期是几年？拒绝透露的都是画饼。</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-box">
+            <div class="insight-card border-gold">
+                <span class="ci-tag gold">环境真相</span>
+                <h3 class="ci-title">"扁平化管理"是好是坏？</h3>
+                <p class="ci-summary">这个词出镜率极高，但实际感受天差地别。</p>
+                <div class="ci-detail">
+                    <div class="ci-item"><span class="point">✦</span><span><b>真相：</b>好的扁平化意味着沟通成本低；坏的扁平化意味着"没有制度"、"老板一人说了算"。100 人以上还说扁平，大概率是管理混乱。</span></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<script>window.ACTIVE_NAV_IDX = 3;</script>
+<script type="module" src="/static/shared.js"></script>
+<script src="/static/fluid-cursor.js"></script>
+<script>
+    // 3D 悬浮倾斜
+    document.querySelectorAll('.insight-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+            const r = card.getBoundingClientRect();
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            const rx = (y - r.height / 2) / 14, ry = (r.width / 2 - x) / 14;
+            card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.02)`;
+            card.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,.07) 0%, rgba(15,23,42,.72) 60%)`;
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(900px) rotateX(0) rotateY(0) scale(1)';
+            card.style.background = 'rgba(15,23,42,.72)';
+        });
+    });
+</script>
+</body>
+</html>

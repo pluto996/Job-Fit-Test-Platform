@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OfferMate AI | 僵尸岗探测</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/shared.css">
+    <style>
+        .risk-red    { background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.4);color:#f87171; }
+        .risk-yellow { background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.4);color:#fbbf24; }
+        .risk-green  { background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:#4ade80; }
+
+        .meter-bar { height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden; }
+        .meter-fill { height:100%;border-radius:999px;transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+        .meter-red    { background:linear-gradient(90deg,#ef4444,#f87171); }
+        .meter-yellow { background:linear-gradient(90deg,#eab308,#fbbf24); }
+        .meter-green  { background:linear-gradient(90deg,#22c55e,#4ade80); }
+
+        .result-card { display:none; }
+        .result-card.show { display:block; }
+
+        .dot-badge {
+            display:inline-flex;align-items:center;gap:6px;
+            padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:700;
+            border:1px solid;
+        }
+        .dot-badge::before {
+            content:'';width:8px;height:8px;border-radius:50%;background:currentColor;
+            animation:pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+    </style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;z-index:50;pointer-events:none;width:100%;height:100%;">
+    <canvas id="fluid" style="width:100vw;height:100vh;display:block;"></canvas>
+</div>
+<div id="shader-canvas"></div>
+<div class="particles-container"><canvas id="particles-canvas"></canvas></div>
+<div class="spotlight" id="spotlight"></div>
+
+<!-- GooeyNav -->
+<div class="gooey-nav-wrap">
+    <div class="gooey-nav" id="gooey-nav">
+        <div class="gooey-nav-indicator" id="gooey-indicator"></div>
+        <div class="gooey-particles" id="gooey-particles"></div>
+        <a class="gooey-nav-item" href="/">简历优化</a>
+        <a class="gooey-nav-item" href="/chat">智能聊天</a>
+        <a class="gooey-nav-item" href="/community">避雷社区</a>
+        <a class="gooey-nav-item" href="/company">公司介绍</a>
+        <a class="gooey-nav-item active" href="/detect">僵尸岗探测</a>
+    </div>
+</div>
+
+<nav class="relative z-50 border-b border-white/5 bg-slate-950/20 backdrop-blur-md">
+    <div class="container mx-auto px-6 py-5">
+        <div class="flex items-center space-x-2">
+            <div class="w-9 h-9 bg-purple-600 rounded-lg flex items-center justify-center shadow-lg">
+                <i class="ri-fire-line text-xl text-white"></i>
+            </div>
+            <span class="text-lg font-bold tracking-tight text-white">OfferMate <span class="text-purple-500">AI</span></span>
+        </div>
+    </div>
+</nav>
+
+<main class="container mx-auto px-6 pt-16 pb-16">
+    <div class="max-w-3xl mx-auto text-center mb-14">
+        <h1 class="text-5xl md:text-6xl font-black mb-6 text-gradient italic">DETECT THE <span class="text-purple-500">GHOST</span></h1>
+        <p class="text-slate-400 text-lg leading-relaxed">通过 Job ID 指纹算法，在不依赖平台日期的前提下，识别僵尸岗与 KPI 岗。</p>
+    </div>
+
+    <div class="max-w-3xl mx-auto space-y-6">
+
+        <!-- 输入卡片 -->
+        <section class="magic-bento glass-card p-8 shadow-2xl">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <i class="ri-radar-line text-purple-400"></i> 岗位链接检测
+            </h2>
+            <div class="space-y-4">
+                <div>
+                    <p class="text-xs text-slate-500 mb-2 uppercase tracking-widest">Boss直聘岗位链接</p>
+                    <input id="job-url" type="url"
+                        class="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 text-sm focus:ring-1 focus:ring-purple-500 outline-none transition-all placeholder-slate-600"
+                        placeholder="粘贴 Boss直聘岗位链接（推荐手机 App 分享的链接）">
+                </div>
+                <p class="text-xs text-slate-600 -mt-2 px-1">
+                    <i class="ri-smartphone-line"></i> 手机 App → 岗位页 → 右上角分享 → 复制链接，包含精确发布日期
+                </p>
+                </div>
+                <button id="detect-btn" class="w-full py-4 rounded-xl text-white font-bold text-base btn-glow shadow-lg flex items-center justify-center gap-2">
+                    <i class="ri-scan-line"></i> 开始 AI 探测
+                </button>
+            </div>
+
+            <!-- 说明 -->
+            <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+                <div class="bg-white/3 rounded-xl p-3 border border-white/5">
+                    <div class="text-green-400 text-lg mb-1"><i class="ri-checkbox-circle-line"></i></div>
+                    <div class="text-xs text-slate-400">存续 &lt; 30 天</div>
+                    <div class="text-xs text-green-400 font-semibold mt-1">🟢 新鲜岗位</div>
+                </div>
+                <div class="bg-white/3 rounded-xl p-3 border border-white/5">
+                    <div class="text-yellow-400 text-lg mb-1"><i class="ri-alert-line"></i></div>
+                    <div class="text-xs text-slate-400">存续 30~90 天</div>
+                    <div class="text-xs text-yellow-400 font-semibold mt-1">🟡 需要关注</div>
+                </div>
+                <div class="bg-white/3 rounded-xl p-3 border border-white/5">
+                    <div class="text-red-400 text-lg mb-1"><i class="ri-skull-line"></i></div>
+                    <div class="text-xs text-slate-400">存续 ≥ 90 天</div>
+                    <div class="text-xs text-red-400 font-semibold mt-1">🔴 疑似僵尸岗</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 结果卡片 -->
+        <section class="result-card magic-bento glass-card p-8 shadow-2xl" id="result-card">
+            <div class="flex items-start justify-between mb-6">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i class="ri-file-shield-line text-purple-400"></i> 风险报告
+                </h2>
+                <span class="dot-badge" id="risk-badge"></span>
+            </div>
+
+            <!-- 存续时间仪表 -->
+            <div class="mb-6">
+                <div class="flex justify-between text-xs text-slate-500 mb-2">
+                    <span>岗位老化指数</span>
+                    <span id="age-text"></span>
+                </div>
+                <div class="meter-bar">
+                    <div class="meter-fill" id="meter-fill" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- 数据指标 -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8 col-span-2">
+                    <div class="text-xs text-slate-500 mb-1">岗位 / 公司</div>
+                    <div class="text-sm text-white font-medium" id="stat-jobname">—</div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8">
+                    <div class="text-xs text-slate-500 mb-1">发布日期</div>
+                    <div class="font-mono text-sm text-white" id="stat-pubdate">—</div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8">
+                    <div class="text-xs text-slate-500 mb-1">存续天数</div>
+                    <div class="font-mono text-sm text-white" id="stat-age">—</div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8">
+                    <div class="text-xs text-slate-500 mb-1">HR 活跃</div>
+                    <div class="text-sm text-white" id="stat-active">—</div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8">
+                    <div class="text-xs text-slate-500 mb-1">风险等级</div>
+                    <div class="text-sm font-bold" id="stat-level">—</div>
+                </div>
+            </div>
+
+            <!-- AI 推理 -->
+            <div class="mb-4">
+                <p class="text-xs text-slate-500 uppercase tracking-widest mb-2">AI 推理过程</p>
+                <div class="bg-white/5 rounded-xl p-4 border border-white/8 text-sm text-slate-300 leading-relaxed" id="reasoning-text"></div>
+            </div>
+
+            <!-- 建议 -->
+            <div class="rounded-xl p-4 border" id="suggestion-box">
+                <p class="text-xs text-slate-500 uppercase tracking-widest mb-1">避雷建议</p>
+                <p class="text-sm leading-relaxed" id="suggestion-text"></p>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<script>window.ACTIVE_NAV_IDX = 4;</script>
+<script type="module" src="/static/shared.js"></script>
+<script src="/static/fluid-cursor.js"></script>
+<script>
+    const btn = document.getElementById('detect-btn');
+    const urlInput = document.getElementById('job-url');
+    const resultCard = document.getElementById('result-card');
+
+    btn.addEventListener('click', async () => {
+        const url = urlInput.value.trim();
+        if (!url) { urlInput.focus(); return; }
+
+        btn.disabled = true;
+        btn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+        resultCard.classList.remove('show');
+
+        try {
+            const res = await fetch('/detect/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+            });
+            const json = await res.json();
+
+            if (!json.success) {
+                alert('检测失败：' + json.message);
+                return;
+            }
+
+            renderResult(json.data);
+        } catch (e) {
+            alert('请求失败：' + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="ri-scan-line"></i> 开始 AI 探测';
+        }
+    });
+
+    function renderResult(d) {
+        const level = d.risk_level || 'yellow';
+
+        // 移动端链接特殊处理
+        if (level === 'unknown') {
+            const resultCard = document.getElementById('result-card');
+            document.getElementById('risk-badge').className = 'dot-badge';
+            document.getElementById('risk-badge').style.cssText = 'background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.3);color:#94a3b8';
+            document.getElementById('risk-badge').textContent = '⚪ 需要 PC 端链接';
+            document.getElementById('age-text').textContent = '—';
+            document.getElementById('meter-fill').style.width = '0%';
+            document.getElementById('stat-jobname').textContent = d.hash_id || '—';
+            document.getElementById('stat-pubdate').textContent = '—';
+            document.getElementById('stat-age').textContent = '—';
+            document.getElementById('stat-active').textContent = '—';
+            document.getElementById('stat-level').textContent = '无法分析';
+            document.getElementById('stat-level').className = 'text-sm font-bold text-slate-400';
+            document.getElementById('reasoning-text').textContent = d.detail || '—';
+            const sugBox = document.getElementById('suggestion-box');
+            sugBox.className = 'rounded-xl p-4 border border-slate-700 bg-slate-800/30';
+            document.getElementById('suggestion-text').textContent = d.suggestion || '—';
+            resultCard.classList.add('show');
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+        const colorMap = { red: 'risk-red', yellow: 'risk-yellow', green: 'risk-green' };
+        const meterMap = { red: 'meter-red', yellow: 'meter-yellow', green: 'meter-green' };
+
+        // badge
+        const badge = document.getElementById('risk-badge');
+        badge.className = 'dot-badge ' + colorMap[level];
+        badge.textContent = d.risk_label || '分析完成';
+
+        // meter（最多 180 天封顶）
+        const ageDays = d.estimated_age_days || 0;
+        const pct = Math.min(100, (ageDays / 180) * 100).toFixed(1);
+        const fill = document.getElementById('meter-fill');
+        fill.className = 'meter-fill ' + meterMap[level];
+        setTimeout(() => { fill.style.width = pct + '%'; }, 50);
+        document.getElementById('age-text').textContent = ageDays + ' 天 / 180 天基准';
+
+        // stats
+        const jobName = d.job_name ? `${d.job_name}  ·  ${d.company || ''}` : '—';
+        document.getElementById('stat-jobname').textContent = jobName;
+        document.getElementById('stat-pubdate').textContent = d.publish_date || '—';
+        document.getElementById('stat-age').textContent = ageDays ? ageDays + ' 天' : '—';
+        document.getElementById('stat-active').textContent = d.active_desc || '—';
+        const levelEl = document.getElementById('stat-level');
+        levelEl.textContent = d.risk_label || '—';
+        levelEl.className = 'text-sm font-bold ' + (level === 'red' ? 'text-red-400' : level === 'yellow' ? 'text-yellow-400' : 'text-green-400');
+
+        // reasoning & suggestion
+        document.getElementById('reasoning-text').textContent = d.reasoning || '—';
+        const sugBox = document.getElementById('suggestion-box');
+        sugBox.className = 'rounded-xl p-4 border ' + colorMap[level];
+        document.getElementById('suggestion-text').textContent = d.suggestion || '—';
+
+        resultCard.classList.add('show');
+        resultCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Enter 触发
+    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+</script>
+</body>
+</html>
